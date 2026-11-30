@@ -1,0 +1,81 @@
+# Forgejo Actions 用のテスト（.github/workflows/ci.yml のうち、この runner で動く範囲）。
+# PR と main への push で、lint と型の検査を実行する。
+# イメージの公開は GitHub の image.yml が行う。ここでは行わない。
+# 公開の actions（actions/checkout など）は使わず、checkout は git コマンドで行う。
+# Vitest と Playwright（モック）も実行する。依存の確認（npm audit）とイメージの試しの作り（docker が要る）は、この workflow に入れていない。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CHECKPOINT_DISABLE: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+  # better-sqlite3 の配布の取得先（github.com）に届かないため、ソースからビルドする
+  npm_config_build_from_source: "true"
+  npm_config_nodedir: /usr/local
+
+jobs:
+  check:
+    name: lint・型
+    runs-on: docker
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          AUTH="$(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
+          git init -q .
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: basic ${AUTH}" \
+            git fetch -q --depth 1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - run: node --version && npm --version
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
+  unit:
+    name: Vitest
+    runs-on: docker
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          AUTH="$(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
+          git init -q .
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: basic ${AUTH}" \
+            git fetch -q --depth 1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - run: npm ci
+      - run: npm test
+
+  e2e:
+    name: Playwright（モック）
+    runs-on: docker
+    timeout-minutes: 25
+    steps:
+      - name: checkout
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          AUTH="$(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
+          git init -q .
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: basic ${AUTH}" \
+            git fetch -q --depth 1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e

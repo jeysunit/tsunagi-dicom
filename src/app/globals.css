@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+/*
+ * 設計の値（design tokens）。色と文字の値はここ1か所で持つ（docs/spec.md の 2「画面の見た目の基準」）。
+ * - 文字を読む画面は明るい地を既定にし、暗い地に切り替えられる（利用者ごとに覚える。<html data-theme>）。
+ * - 画像のサムネイルの並びは、まわりだけ暗い地にする（その部品に data-theme="dark" を付ける）。
+ * - 文字と地の対比は WCAG 2.2 の AA（4.5:1）以上（tests/unit/design-tokens.test.ts で確認する）。
+ * - 基準の文字は 14px（0.875rem）、行間 1.5。
+ */
+
+/* 明るい地（既定） */
+@theme {
+  --color-background: #ffffff;
+  /* 控えめな地（見出し・帯・パネル） */
+  --color-surface: #f6f6f6;
+  --color-foreground: #262626;
+  --color-label: #5f5f5f;
+  /* 値（太字で出す） */
+  --color-value: #1a1a1a;
+  --color-border: #d2d2d2;
+  /* 入力欄・ボタンの輪郭。区切りの線（border）より濃く、地との対比を 3:1 以上にする（検索の帯の muted-strong の上でも。
+     前の #8c8c8c は帯の上で 2.6:1 だった） */
+  --color-border-input: #7a7a7a;
+  /* 一覧の行の hover などの、地との差の小さい色（選んだ行の地より薄く） */
+  --color-muted: #eeeeee;
+  /* 検索の条件の帯など、muted より 1 段階濃い地 */
+  --color-muted-strong: #e2e2e2;
+  /* 押せる物（枠のボタン・枠の無いボタン・絞り込み）の hover の地。白い地・控えめな地と見分けられる差にする（docs/spec.md の 2.3） */
+  --color-hover: #e2e2e2;
+  /* 押している間の地（hover より 1 段階濃く） */
+  --color-pressed: #d2d2d2;
+  /* 選んだ行の地（主の色の薄い地。左の縦線は主の色） */
+  --color-selected: #ededf9;
+  /* 一覧の選んだ行の地（selected より濃く、白い地と見分けられる差にする。左の縦線は主の色） */
+  --color-selected-strong: #d9daf3;
+  /* 主の色（ボタンの地。白い字）。選択・主のボタン・リンクにだけ使い、状態の意味（正常・注意・異常）には使わない */
+  --color-primary: #4b4fbf;
+  --color-primary-foreground: #ffffff;
+  /* ボタンの地の hover（白い字との対比を下げないよう、濃くする） */
+  --color-primary-hover: #3b3ea3;
+  /* ボタンの地の、押している間（hover より 1 段階濃く） */
+  --color-primary-active: #2f3288;
+  /* リンク・強調の文字 */
+  --color-link: #4b4fbf;
+  --color-ring: #4b4fbf;
+  --color-danger: #d1242f;
+  /* 危険の色を地にしたときの文字（確認の窓の実行のボタン） */
+  --color-danger-foreground: #ffffff;
+  /* 終わったことの印（送信完了・接続確認の成功）。文字と印を必ず添える */
+  --color-success: #1a7f37;
+  /* 途中のことの印（実施中・送信中）。赤でも緑でもない状態に使い、文字と印を必ず添える */
+  --color-warning: #9a6700;
+  --color-dev-band: #6b4a00;
+  --color-dev-band-foreground: #ffe8a3;
+  /* モダリティの色分け（一覧の印。文字ではなく飾りで、名前の文字を必ず添える） */
+  --color-mod-ct: #0969da;
+  /* MR は赤紫。青い CT と見分けやすくする（docs/design-system/tokens.md） */
+  --color-mod-mr: #9333ea;
+  --color-mod-crdx: #1a7f37;
+  --color-mod-us: #bc4c00;
+  --color-mod-es: #bf3989;
+  --color-mod-mg: #9a6700;
+  --color-mod-doc: #6e7781;
+  --color-mod-sr: #1b7c83;
+  /* 字体は OS の標準に任せる（商用の字体の名前を書かない） */
+  --font-sans: system-ui, "Noto Sans JP", sans-serif;
+  --font-mono: ui-monospace, "Noto Sans Mono", monospace;
+}
+
+:root {
+  color-scheme: light;
+  /* 外枠と本文の幅（docs/design-system/parts.md の「外枠」。値は ui-kit の tokens.css と同じ） */
+  --h-topbar: 48px;
+  --w-nav: 208px;
+  --w-nav-closed: 56px;
+  --h-control: 32px;
+  --h-control-sm: 28px;
+  --h-row: 28px;
+  --w-detail: 1200px;
+  --w-form: 900px;
+  --w-settings: 560px;
+  --w-login: 384px;
+  --w-side: 360px;
+}
+
+/* 縦のスクロールバーが出入りしても、画面が左右に寄らない（ui-kit 1.2.8 の components.css と同じ値。
+   tsunagi は components.css を読まないので、この 1 行をここに残す。docs/design-system/parts.md の「外枠」）。
+   Baseline Widely available の線の外（Baseline low、2024-12-11 から。Widely available になるのは 2027-06-11 の見込み）。
+   退避：この機能が無いこと自体が退避の形（使えないブラウザーでは、スクロールバーが出入りするときに画面の幅が動くだけで、操作は変わらない）。
+   幅が動くことが導入先の画面で許せる差かは、導入先の端末では未確認。
+   出典：web-features 3.46.0 の scrollbar-gutter（baseline_low_date 2024-12-11、2026-11-18 に確認） */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* 検査の一覧の頁（上下に分ける形）は、頁全体を画面の高さに収め、頁そのものはスクロールさせない */
+body:has([data-split-root]) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* 暗い地（利用者が選んだとき・画像のまわり） */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: #1b1b1b;
+  --color-surface: #242424;
+  --color-foreground: #e8e8e8;
+  --color-label: #a3a3a3;
+  --color-value: #ffffff;
+  --color-border: #3a3a3a;
+  --color-border-input: #8a8a8a;
+  --color-muted: #2d2d2d;
+  --color-muted-strong: #383838;
+  --color-hover: #333333;
+  --color-pressed: #3a3a3a;
+  /* 主の色 #4b4fbf を 25% だけ地に重ねた色 */
+  --color-selected: #272844;
+  --color-selected-strong: #383b73;
+  --color-primary: #4b4fbf;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #3b3ea3;
+  --color-primary-active: #2f3288;
+  /* 暗い地の上のリンクの文字は、ボタンの地の色より明るくする */
+  --color-link: #a5a8ff;
+  --color-ring: #a5a8ff;
+  --color-danger: #ff7b72;
+  --color-danger-foreground: #1b1b1b;
+  --color-success: #3fb950;
+  --color-warning: #d29922;
+  /* モダリティの色分け（暗い地の上で見分けられる明るさにする） */
+  --color-mod-ct: #4493f8;
+  --color-mod-mr: #c084fc;
+  --color-mod-crdx: #3fb950;
+  --color-mod-us: #f0883e;
+  --color-mod-es: #f778ba;
+  --color-mod-mg: #d29922;
+  --color-mod-doc: #9198a1;
+  --color-mod-sr: #39c5cf;
+}
+
+/* 一覧の上の細い進みの帯（src/components/ui/pending.tsx） */
+@keyframes tsunagi-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/*
+ * 押せる物のカーソル（docs/spec.md の 2.3）。Tailwind CSS v4 の既定では、ボタンのカーソルが矢印のままなので、1か所で指の形にする。
+ * 押せないときは禁止の形にする。個々の部品の cursor-* の指定（境目の cursor-row-resize など）は、utilities の層なのでこちらより勝つ。
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"],
+  summary,
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.875rem; /* 14px */
+  line-height: 1.5;
+}
